@@ -4841,6 +4841,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <button class="nav-btn" onclick="showTab('hitlist',this)">Heat Map</button>
     <button class="nav-btn" onclick="showTab('drawer',this)">💰 Drawer Count</button>
     <button class="nav-btn" onclick="showTab('timeoff',this)">Time Off</button>
+    <button class="nav-btn" id="admin-nav-btn" style="display:none" onclick="showTab('admin',this)">🔐 Admin</button>
     <button class="nav-btn" id="update-nav-btn" onclick="showTab('update',this)">⬆ Update</button>
   </div>
 </nav>
@@ -4863,6 +4864,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="TCard" onclick="gatedTileClick(function(){showTab('timeoff',null);})"><span class="TCard-icon">🗓️</span><span class="TCard-title">Time Off</span><span class="TCard-sub">Requests by person</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('tools',null);})"><span class="TCard-icon">🛠️</span><span class="TCard-title">Manager Tools</span><span class="TCard-sub">Drawer count &amp; forms</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('events',null);})"><span class="TCard-icon">🎉</span><span class="TCard-title">Events</span><span class="TCard-sub">This week's events</span></div>
+      <div class="TCard" id="admin-home-tile" style="display:none;grid-column:1 / -1;" onclick="gatedTileClick(function(){showTab('admin',null);})"><span class="TCard-icon">🔐</span><span class="TCard-title">Admin</span><span class="TCard-sub">Employees &amp; reminders</span></div>
     </div>
   </div>
 </div>
@@ -5003,6 +5005,10 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- TIME OFF -->
+<div id="tab-admin" class="main" style="display:none">
+  <iframe id="admin-frame" title="Admin" style="width:100%;height:calc(100vh - 170px);min-height:480px;border:0;border-radius:12px;background:#f8f7f5;"></iframe>
+</div>
+
 <div id="tab-timeoff" class="main" style="display:none">
   <div class="report-header">
     <div class="report-title">TIME OFF</div>
@@ -6838,7 +6844,7 @@ function sizeHomeScreen() {
 
 function goHome() {
   currentTab = 'home';
-  ['runsheets','schedule','private','hitlist','update','rules','drawer','tools','forms','timeoff','messaging','events'].forEach(t => {
+  ['runsheets','schedule','private','hitlist','update','rules','drawer','tools','forms','timeoff','messaging','events','admin'].forEach(t => {
     document.getElementById('tab-'+t).style.display = 'none';
   });
   document.getElementById('home-screen').style.display = 'flex';
@@ -6856,6 +6862,7 @@ function goHome() {
 }
 
 function showTab(tab, btn) {
+  if(tab === 'admin' && !isAdminUser()) return;     // owners only
   currentTab = tab;
   // The schedule-errors popup should only interrupt you once per visit to
   // Schedule or Run Sheets (and once right after signing in) -- never on
@@ -6866,12 +6873,13 @@ function showTab(tab, btn) {
   document.getElementById('home-header').style.display = 'none';
   document.getElementById('floating-home-btn').style.display = 'flex';
   document.getElementById('app-wrap').style.overflowY = 'scroll';
-  ['runsheets','schedule','private','hitlist','update','rules','drawer','tools','forms','timeoff','messaging','events'].forEach(t => {
+  ['runsheets','schedule','private','hitlist','update','rules','drawer','tools','forms','timeoff','messaging','events','admin'].forEach(t => {
     document.getElementById('tab-'+t).style.display = t===tab ? 'block' : 'none';
   });
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   if(btn) btn.classList.add('active');
   window.scrollTo(0,0);
+  if(tab === 'admin') loadAdminFrame();
   if(tab==='timeoff') initTimeOffTab();
   if(tab==='messaging') initMessagingTab();
   if(tab==='events') initEventsTab();
@@ -10977,11 +10985,12 @@ function setIdentityCustom() {
   setIdentity(name);
 }
 function setIdentity(name) {
+  setTimeout(refreshAdminVisibility, 0);
   // Snap common case/spacing variants of a known manager's name to the exact
   // casing used everywhere else (REQUIRED_ACK_MANAGERS, role checks, etc.) —
   // otherwise a lowercase or mistyped custom entry silently creates a
   // permanent mismatch where that manager's acknowledgment never registers.
-  var KNOWN_IDENTITIES = ['Ely','Selena','Dom','Brett','Alex'];
+  var KNOWN_IDENTITIES = ['Ely','Selena','Dom','Brett','Alex','Mike B'];
   var trimmed = name.trim();
   var match = KNOWN_IDENTITIES.filter(function(k){ return k.toLowerCase() === trimmed.toLowerCase(); })[0];
   if(match) name = match; else name = trimmed;
@@ -11003,6 +11012,24 @@ function updateGlobalUserDisplay() {
 function getCurrentUser() {
   return localStorage.getItem('zp_user_name') || 'Unknown';
 }
+
+// ---- Admin (owners only): employees + reminders. The tab only exists for Ely, Dom and Mike; the page inside asks for the admin PIN. ----
+var ADMIN_OWNERS = ['ely','dom','dominic','mike b','mike'];
+var ADMIN_URL = 'https://darien-schedule-app.netlify.app/alerts/admin.html';
+function isAdminUser() { return ADMIN_OWNERS.indexOf(String(getCurrentUser() || '').trim().toLowerCase()) > -1; }
+function refreshAdminVisibility() {
+  var on = isAdminUser();
+  var b = document.getElementById('admin-nav-btn'); if(b) b.style.display = on ? '' : 'none';
+  var t = document.getElementById('admin-home-tile'); if(t) t.style.display = on ? '' : 'none';
+  if(!on && typeof currentTab !== 'undefined' && currentTab === 'admin') { goHome(); }
+}
+function loadAdminFrame() {
+  var f = document.getElementById('admin-frame'); if(!f) return;
+  var who = getCurrentUser();
+  if(f.getAttribute('data-who') !== who) { f.src = ADMIN_URL + '?embedded=1#app=westmont&who=' + encodeURIComponent(who); f.setAttribute('data-who', who); }
+}
+document.addEventListener('DOMContentLoaded', refreshAdminVisibility);
+window.addEventListener('load', refreshAdminVisibility);
 
 async function switchUser() {
   var pin = await askPin('Enter PIN to switch user');
@@ -16856,6 +16883,7 @@ function handleLockIconTap() {
       <button onclick="setIdentity('Alex')" style="padding:14px;border:2px solid #e0e0e0;border-radius:10px;background:#fff;font-size:16px;font-weight:600;cursor:pointer;">Alex</button>
       <button onclick="setIdentity('Dom')" style="padding:14px;border:2px solid #e0e0e0;border-radius:10px;background:#fff;font-size:16px;font-weight:600;cursor:pointer;">Dom</button>
       <button onclick="setIdentity('Brett')" style="padding:14px;border:2px solid #e0e0e0;border-radius:10px;background:#fff;font-size:16px;font-weight:600;cursor:pointer;">Brett</button>
+      <button onclick="setIdentity('Mike B')" style="padding:14px;border:2px solid #e0e0e0;border-radius:10px;background:#fff;font-size:16px;font-weight:600;cursor:pointer;">Mike</button>
       <button onclick="showIdentityInput()" style="padding:14px;border:2px solid #e0e0e0;border-radius:10px;background:#fff;font-size:16px;font-weight:600;cursor:pointer;color:#888;">Add / Not Listed</button>
       <div id="identity-input-wrap" style="display:none;">
         <input id="identity-custom-input" type="text" placeholder="Enter your name" style="width:100%;padding:12px;border:2px solid #e0e0e0;border-radius:10px;font-size:16px;box-sizing:border-box;margin-bottom:8px;">
