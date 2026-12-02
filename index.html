@@ -9985,7 +9985,7 @@ function computeWeekDailyLaborCost(bohObj, fohObj, drvObj) {
   }
   ['MANAGERS','PIZZA','KITCHEN','PREP','BUS','DISH'].forEach(function(sec){ addBOHStyle(bohObj && bohObj[sec]); });
   ['SERVERS','BARTENDERS','CASHIERS','HOSTS'].forEach(function(sec){ addFOHStyle(fohObj && fohObj[sec]); });
-  addBOHStyle(drvObj);
+  // Drivers are never paid hourly wages by the restaurant -- $0 labor cost, so they are not added.
   return daily;
 }
 
