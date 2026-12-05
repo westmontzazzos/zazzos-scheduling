@@ -5314,6 +5314,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="TCard" onclick="printForm('zelle')"><span class="TCard-icon">💸</span><span class="TCard-title">Zelle Tip Sheet</span><span class="TCard-sub">Server, party &amp; bar tips</span></div>
     <div class="TCard" onclick="printForm('closing')"><span class="TCard-icon">🧾</span><span class="TCard-title">Closing Paperwork</span><span class="TCard-sub">Drop, drawer totals &amp; notes</span></div>
     <div class="TCard" onclick="printForm('payroll')"><span class="TCard-icon">📝</span><span class="TCard-title">Payroll Adjustment</span><span class="TCard-sub">Hours, deductions &amp; raises</span></div>
+    <div class="TCard" onclick="printForm('communication')"><span class="TCard-icon">📞</span><span class="TCard-title">Communication Sheet</span><span class="TCard-sub">Phone messages, catering &amp; banquet calls</span></div>
   </div>
 </div>
 
@@ -10738,7 +10739,7 @@ async function buildFormPDF(kind) {
     if(note) text(M + tw(t, 12.5, true) + 8, y, note, 7.5, false, GRAY);
     line(M, y + 5, PW - M, y + 5, RED, 1);
   }
-  var TITLES = {zelle: 'Zelle Tip Sheet', closing: 'Closing Paperwork', payroll: 'Payroll Adjustment'};
+  var TITLES = {zelle: 'Zelle Tip Sheet', closing: 'Closing Paperwork', payroll: 'Payroll Adjustment', communication: 'Communication Sheet'};
   var title = TITLES[kind];
   var img = null;
   try { img = await loadLogoJpeg(); } catch(e) { img = null; }
@@ -10775,6 +10776,34 @@ async function buildFormPDF(kind) {
     secTitle(404, 'Customer Complaints'); box(414);
     secTitle(516, 'Money Issues'); box(526);
     secTitle(628, 'Notes / New Staff'); box(638);
+  } else if(kind === 'communication') {
+    var fld = function(x, y, w, label) { text(x, y, label.toUpperCase(), 7, true, GRAY); line(x, y + 24, x + w, y + 24, LINE, 0.8); };
+    var chk = function(x, y, label) { strokeRect(x, y - 10, 11, 11, INK, 1); text(x + 19, y, label, 10.5, false, INK); return x + 19 + tw(label, 10.5, false); };
+    text(M, 116, 'CALL FOR:', 10.5, true, INK);
+    ['Alex', 'Dom', 'Lisa', 'Selena'].forEach(function(nm, i) { chk(M + 82 + i * 110, 116, nm); });
+    secTitle(146, 'Purpose of Call');
+    chk(M, 172, 'Catering (CC over $250)'); chk(M + 200, 172, 'Banquet'); chk(M + 360, 172, 'Reservation');
+    chk(M, 198, 'Same-Day Order');
+    var ox = chk(M + 200, 198, 'Other:'); line(ox + 6, 199.5, PW - M, 199.5, LINE, 0.8);
+    secTitle(226, 'Customer & Event / Order Details');
+    fld(M, 248, 262, 'Customer Name'); fld(M + 282, 248, W - 282, 'Phone Number');
+    fld(M, 284, W, 'Email');
+    fld(M, 320, 160, 'Event / Order Date'); fld(M + 186, 320, 160, 'Start Time / End Time'); fld(M + 372, 320, W - 372, 'Number of Guests');
+    fld(M, 356, W, 'Event / Order Description'); line(M, 408, PW - M, 408, LINE, 0.8);
+    secTitle(432, 'Staff Instructions');
+    text(M, 452, 'Do not quote prices or make promises to customers. Seating is not guaranteed until we receive a deposit and', 9, false, INK);
+    text(M, 465, 'confirm availability for the requested date. All calls will be returned within 48 hours.', 9, false, INK);
+    secTitle(490, 'Deposit Required');
+    var dep = [['Private Room Fee', '$500 (does not come off final bill)'], ['1-24 people', '$150 deposit'], ['25 or more people', 'Package required; manager will call back'], ['$250 deposit', 'Comes off final bill']];
+    dep.forEach(function(r, i) {
+      var y = 512 + i * 19;
+      text(M, y, r[0], 10, false, INK); text(M + 200, y, r[1], 10, false, INK);
+      line(M, y + 5, PW - M, y + 5, LINE, 0.6);
+    });
+    secTitle(608, 'Call Received By');
+    fld(M, 628, 262, 'Employee Name'); fld(M + 282, 628, 120, 'Date'); fld(M + 422, 628, W - 422, 'Time');
+    secTitle(672, 'Notes / Message');
+    for(var ni = 0; ni < 4; ni++) line(M, 698 + ni * 21, PW - M, 698 + ni * 21, LINE, 0.8);
   } else {
     text(M, 110, 'STORE', 7, true, GRAY); text(M + 282, 110, 'DATE OF OCCURRENCE', 7, true, GRAY);
     line(M, 136, M + 250, 136, LINE, 0.8); line(M + 282, 136, PW - M, 136, LINE, 0.8);
@@ -10812,7 +10841,7 @@ async function buildFormPDF(kind) {
   return new Blob([bytes], {type: 'application/pdf'});
 }
 async function printForm(kind) {
-  var NAMES = {zelle: 'Zazzos-ZelleTipSheet.pdf', closing: 'Zazzos-ClosingPaperwork.pdf', payroll: 'Zazzos-PayrollAdjustment.pdf'};
+  var NAMES = {zelle: 'Zazzos-ZelleTipSheet.pdf', closing: 'Zazzos-ClosingPaperwork.pdf', payroll: 'Zazzos-PayrollAdjustment.pdf', communication: 'Zazzos-CommunicationSheet.pdf'};
   try {
     var blob = await buildFormPDF(kind);
     deliverPDF(blob, NAMES[kind]);
