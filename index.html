@@ -6864,6 +6864,7 @@ function goHome() {
 
 function showTab(tab, btn) {
   if(tab === 'admin' && !isAdminUser()) return;     // owners only
+  if(tab === 'update' && !canEditNow()) { requireEditAccess().then(function(ok){ if(ok) showTab('update', btn); }); return; }   // Schedule Upload: Ely, Dom, Alex only
   currentTab = tab;
   // The schedule-errors popup should only interrupt you once per visit to
   // Schedule or Run Sheets (and once right after signing in) -- never on
@@ -8912,11 +8913,7 @@ function isDesktopWidth() { return window.innerWidth > 900; }
 async function toggleSchedEditMode() {
   if(!window._schedEditMode) {
     // Ask PIN
-    if(!window._editorUnlocked) {
-      var pin = await askPin('Enter PIN to edit schedule');
-      if(pin !== APP_PIN) { if(pin !== null) alert('Incorrect PIN.'); return; }
-      window._editorUnlocked = true;
-    }
+    if(!(await requireEditAccess())) return;
     snapshotLaborBaseline();
     window._schedEditMode = true;
     document.getElementById('sched-edit-trigger').style.color = 'var(--red)';
@@ -10436,11 +10433,7 @@ function sheetOnCellInput(ev) {
   if(td) td.style.cssText = getOpenerCloserBg((t.value || '').replace(/[–—]/g,'-').replace(/\s+/g,'')) || '';   // colour follows what you type
 }
 async function sheetEnterEdit() {
-  if(!window._editorUnlocked) {
-    var pin = await askPin('Enter PIN to edit schedule');
-    if(pin !== APP_PIN) { if(pin !== null) alert('Incorrect PIN.'); return; }
-    window._editorUnlocked = true;
-  }
+  if(!(await requireEditAccess())) return;
   var key = sheetActiveKey();
   openSheetView(true, key);          // rebuild the sheet with editable cells
   snapshotLaborBaseline();
@@ -11040,6 +11033,24 @@ function updateGlobalUserDisplay() {
 
 function getCurrentUser() {
   return localStorage.getItem('zp_user_name') || 'Unknown';
+}
+
+// ---- Edit access: only Ely, Dom and Alex, and only on a device where they have entered the edit password once. ----
+var EDIT_NAMES = ['ely','dom','dominic','alex'];
+var EDIT_CODE_HASH = '1704935004';
+function _editHash(str) { var h = 5381; str = 'zz|' + str + '|edit'; for(var i=0;i<str.length;i++){ h = ((h<<5)+h+str.charCodeAt(i))|0; } return String(h); }
+function _editName() { return String(getCurrentUser() || '').trim().toLowerCase(); }
+function editNameOk() { return EDIT_NAMES.indexOf(_editName()) > -1; }
+function editDeviceOk() { try { return localStorage.getItem('zp_edit_ok') === (_editName() + '|' + EDIT_CODE_HASH); } catch(e) { return false; } }
+function canEditNow() { return editNameOk() && editDeviceOk(); }
+async function requireEditAccess() {
+  if(!editNameOk()) { alert('Only Ely, Dom and Alex can edit the schedule and run sheets.'); return false; }
+  if(editDeviceOk()) return true;
+  var code = await askPin('Enter the edit password (one time on this device)');
+  if(code === null || code === undefined) return false;
+  if(_editHash(String(code).trim()) !== EDIT_CODE_HASH) { alert('Incorrect password.'); return false; }
+  try { localStorage.setItem('zp_edit_ok', _editName() + '|' + EDIT_CODE_HASH); } catch(e) {}
+  return true;
 }
 
 // ---- Admin (owners only): employees + reminders. The tab only exists for Ely, Dom and Mike; the page inside asks for the admin PIN. ----
@@ -13404,14 +13415,7 @@ var editorData = [];
 
 async function openEditor(di, focusName) {
   // Only ask PIN once per session
-  if(!window._editorUnlocked) {
-    var pin = await askPin('Enter PIN to edit schedule');
-    if(pin !== APP_PIN) {
-      if(pin !== null) alert('Incorrect PIN.');
-      return;
-    }
-    window._editorUnlocked = true;
-  }
+  if(!(await requireEditAccess())) return;
   editorDay = di;
   editorData = [];
   var dayName = DAYS[di];
@@ -15403,8 +15407,7 @@ async function clearWeekRecord() {
   var weekStart = snapToMonday(document.getElementById('week-start').value);
   if(!weekStart) { alert('Please select a week start date first.'); return; }
 
-  var pin = await askPin('Enter PIN to clear schedule');
-  if(pin !== APP_PIN) { if(pin !== null) alert('Incorrect PIN.'); return; }
+  if(!(await requireEditAccess())) return;
 
   var d = new Date(weekStart + 'T00:00:00');
   var end = new Date(d); end.setDate(d.getDate() + 6);
