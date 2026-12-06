@@ -4784,7 +4784,8 @@ document.addEventListener("DOMContentLoaded",function(){
   // A device previously marked trusted (see checkAppLock) skips the PIN
   // screen entirely and silently -- no flash of the lock screen, no visible
   // sign anything different happened here than on any other device.
-  if(localStorage.getItem('zp_trusted_device') === '1' && typeof finishAppUnlock === 'function') {
+  var _needEditUnlock = false; try { _needEditUnlock = localStorage.getItem('zp_user_name') && editNameOk() && !editDeviceOk(); } catch(e) {}
+  if(localStorage.getItem('zp_trusted_device') === '1' && !_needEditUnlock && typeof finishAppUnlock === 'function') {
     finishAppUnlock();
   }
 });
@@ -4799,7 +4800,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="lock-title">Zazzo's Labor</div>
     <div class="lock-sub">Enter PIN to access the app.</div>
     <div style="font-size:12px;color:#aaa;font-weight:700;margin-bottom:10px;">App version 1.7</div>
-    <input type="text" class="pin-input" id="app-lock-input" placeholder="• • • •" maxlength="7"
+    <input type="text" class="pin-input" id="app-lock-input" placeholder="• • • •" maxlength="8"
            readonly autocomplete="off" autocorrect="off"
            autocapitalize="off" spellcheck="false"
            style="-webkit-text-security:disc;text-security:disc;caret-color:transparent;">
@@ -10969,7 +10970,7 @@ function finishAppUnlock() {
 // asterisk key can exist at all -- iOS's native numeric keypad has no *).
 function appLockKeyPress(ch) {
   var el = document.getElementById('app-lock-input');
-  if(el.value.length < 7) el.value += ch;
+  if(el.value.length < 8) el.value += ch;
 }
 function appLockBackspace() {
   var el = document.getElementById('app-lock-input');
@@ -10984,6 +10985,15 @@ function checkAppLock() {
   // never hinted at anywhere on screen. Unlocks exactly like the plain PIN
   // always has, but also silently marks this one device as trusted so it
   // never prompts again.
+  // PIN + edit password in one go (e.g. 20260212): opens the app AND turns on editing for this device.
+  if(pin.length === APP_PIN.length + 4 && pin.indexOf(APP_PIN) === 0 && _editHash(pin.slice(APP_PIN.length)) === EDIT_CODE_HASH) {
+    try {
+      if(localStorage.getItem('zp_user_name')) { if(editNameOk()) localStorage.setItem('zp_edit_ok', _editName() + '|' + EDIT_CODE_HASH); }
+      else localStorage.setItem('zp_edit_pending', '1');
+    } catch(e) {}
+    finishAppUnlock();
+    return;
+  }
   if(pin === APP_PIN + '7*') {
     localStorage.setItem('zp_trusted_device', '1');
     finishAppUnlock();
@@ -11017,6 +11027,7 @@ function setIdentity(name) {
   var match = KNOWN_IDENTITIES.filter(function(k){ return k.toLowerCase() === trimmed.toLowerCase(); })[0];
   if(match) name = match; else name = trimmed;
   localStorage.setItem('zp_user_name', name);
+  try { if(localStorage.getItem('zp_edit_pending') === '1') { localStorage.removeItem('zp_edit_pending'); if(editNameOk()) localStorage.setItem('zp_edit_ok', _editName() + '|' + EDIT_CODE_HASH); } } catch(e) {}
   var modal = document.getElementById('identity-modal');
   if(modal) modal.style.display='none';
   updateGlobalUserDisplay();
