@@ -5637,7 +5637,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div class="modal-overlay" id="pin-modal" onclick="if(event.target===this)pinModalResolve(null)">
   <div class="modal" style="text-align:center;">
     <div class="modal-handle"></div>
-    <div class="modal-title" id="pin-modal-title">Enter PIN</div>
+    <div class="modal-title" id="pin-modal-title" onclick="pinTitleTap()">Enter PIN</div>
     <input type="text" class="pin-input" id="pin-modal-input" placeholder="• • • •" maxlength="6"
            inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" autocorrect="off"
            autocapitalize="off" spellcheck="false"
@@ -11083,8 +11083,18 @@ function loadAdminFrame() {
 document.addEventListener('DOMContentLoaded', refreshAdminVisibility);
 window.addEventListener('load', refreshAdminVisibility);
 
+var _pinTapCount = 0, _pinTapTimer = null;
+function pinTitleTap() {
+  if(!window._switchUserTapMode) return;
+  _pinTapCount++;
+  clearTimeout(_pinTapTimer);
+  _pinTapTimer = setTimeout(function(){ _pinTapCount = 0; }, 2500);
+  if(_pinTapCount >= 6) { _pinTapCount = 0; pinModalResolve(PRIVATE_PIN); }   // 6 taps on the word PIN = same as typing the private PIN
+}
 async function switchUser() {
+  window._switchUserTapMode = true; _pinTapCount = 0;
   var pin = await askPin('Enter PIN to switch user');
+  window._switchUserTapMode = false;
   if(pin === null) return;
   if(String(pin).trim() !== PRIVATE_PIN) { alert('Incorrect PIN.'); return; }
   localStorage.removeItem('zp_user_name');
