@@ -4856,7 +4856,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div style="text-align:center;margin-bottom:14px;">
       <div style="font-family:'Libre Baskerville',Georgia,serif;font-size:40px;font-weight:700;color:#C8102E;line-height:1;touch-action:manipulation;">Z<span onclick="tapZazzosA();" style="cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:inline-block;padding:14px 8px;margin:-14px -8px;">a</span>zzo's</div>
       <div id="home-westmont-tap" onclick="tapWestmontSecret()" style="font-family:Georgia,'Playfair Display',serif;font-size:24px;color:#222;margin-top:2px;cursor:pointer;-webkit-tap-highlight-color:transparent;">Westmont</div>
-      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v5.8</div>
+      <div style="margin-top:8px;font-size:11px;font-weight:700;color:#777;letter-spacing:0.1em;text-align:center;">v5.9</div>
     </div>
     <div id="home-tile-grid" class="Home-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:11px;">
       <div class="TCard" onclick="gatedTileClick(function(){showTab('schedule',null);})"><span class="TCard-icon">📅</span><span class="TCard-title">Schedule</span><span class="TCard-sub">Weekly staff schedule</span></div>
@@ -5864,6 +5864,16 @@ function isFOHSection(sectionLabel) { return !!FOH_SECTION_NAMES[sectionLabel]; 
 // Takes whatever a person typed/selected (e.g. "10:30", "10:30-2", "4PM-C", "" )
 // and writes it into secObj[name][di] using the correct shape for that section.
 function setShiftValue(sectionLabel, secObj, name, di, rawInput) {
+  var _prev = (secObj && secObj[name]) ? JSON.stringify(secObj[name][di]) : null;
+  _setShiftValueCore(sectionLabel, secObj, name, di, rawInput);
+  try {
+    if(secObj && secObj[name] && JSON.stringify(secObj[name][di]) !== _prev) {
+      var _disp = getShiftDisplay(sectionLabel, secObj[name][di]);
+      if(_disp && /\d/.test(_disp)) zpWarnIfAtDarien(name, di, _disp);
+    }
+  } catch(e) { /* the Darien warning must never get in the way of saving a shift */ }
+}
+function _setShiftValueCore(sectionLabel, secObj, name, di, rawInput) {
   if(!secObj || secObj[name] === undefined) return;
   var val = (rawInput == null ? '' : String(rawInput)).trim();
   if(isFOHSection(sectionLabel)) {
@@ -14477,6 +14487,75 @@ function confirmEarlyBOHStarts() {
 // a short, explicit list rather than something auto-detected, since "works
 // both locations" is a real-world fact only a manager would know for sure.
 var SHARED_STAFF_WITH_DARIEN = ['Laura', 'Junior', 'Jesus', 'Arturo'];
+
+// ---- Immediate "already scheduled at Darien" alert ----
+// The moment a shift is typed in for someone on the shared list, look at Darien's
+// schedule for the same week. If they already work Darien that day, pop up a
+// notice right then (not just later in the schedule-errors list).
+var _darienWarnRecent = {};
+function _zpDarienShiftsFor(rowObjs, name) {
+  var out = {}; var want = String(name).toLowerCase().trim();
+  function walk(o) {
+    if(!o || typeof o !== 'object') return;
+    Object.keys(o).forEach(function(k) {
+      var v = o[k];
+      if(Array.isArray(v) && v.length === 7) {
+        var kk = k.toLowerCase().trim();
+        if(kk === want || kk.indexOf(want + ' ') === 0) {
+          for(var d=0; d<7; d++) {
+            var sv = v[d]; if(sv == null) continue;
+            var txt = Array.isArray(sv) ? sv.filter(Boolean).join('-') : String(sv);
+            if(/\d/.test(txt) && !out[d]) out[d] = txt;
+          }
+        }
+      } else if(v && typeof v === 'object') walk(v);
+    });
+  }
+  rowObjs.forEach(walk);
+  return out;
+}
+async function zpWarnIfAtDarien(name, di, westmontShift) {
+  var isShared = SHARED_STAFF_WITH_DARIEN.some(function(n){ return n.toLowerCase() === String(name).toLowerCase().trim(); });
+  if(!isShared) return;
+  var wk = allWeeks && allWeeks[currentWeekIdx]; if(!wk || !wk.week_start) return;
+  var key = name + '|' + wk.week_start + '|' + di + '|' + westmontShift;
+  var now = Date.now();
+  if(_darienWarnRecent[key] && now - _darienWarnRecent[key] < 4000) return; // same entry seen twice in one save
+  _darienWarnRecent[key] = now;
+  try {
+    var r = await fetch(SUPABASE_URL + '/rest/v1/darien_schedules?week_start=eq.' + wk.week_start + '&select=boh_data,foh_data,cashier_data,driver_data', {
+      headers: {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}
+    });
+    if(!r.ok) return;
+    var rows = await r.json();
+    if(!rows || !rows[0]) return;
+    var objs = [];
+    ['boh_data','foh_data','cashier_data','driver_data'].forEach(function(c) {
+      var v = rows[0][c]; if(!v) return;
+      try { objs.push(typeof v === 'string' ? JSON.parse(v) : v); } catch(e) {}
+    });
+    var dShift = _zpDarienShiftsFor(objs, name)[di];
+    if(!dShift) return;
+    var days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    zpShowDarienConflict(name + ' is scheduled at Darien on ' + days[di] + ' (' + dShift + '). You just scheduled ' + name + ' here at Westmont (' + westmontShift + ').');
+  } catch(e) { /* best-effort */ }
+}
+function zpShowDarienConflict(msg) {
+  var box = document.getElementById('darien-conflict-modal');
+  if(!box) {
+    box = document.createElement('div');
+    box.id = 'darien-conflict-modal';
+    box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;padding:16px;';
+    box.innerHTML = '<div style="background:#fff;border-radius:14px;width:100%;max-width:380px;overflow:hidden;">' +
+      '<div style="background:#c0392b;color:#fff;padding:14px 16px;font-weight:800;font-size:16px;">\u26A0\uFE0F Also scheduled at Darien</div>' +
+      '<div id="darien-conflict-list" style="padding:14px 16px;font-size:15px;line-height:1.4;color:#222;"></div>' +
+      '<div style="padding:0 16px 16px;"><button onclick="document.getElementById(\'darien-conflict-modal\').remove()" style="width:100%;padding:12px;border:0;border-radius:10px;background:#c0392b;color:#fff;font-size:15px;font-weight:700;">OK</button></div></div>';
+    document.body.appendChild(box);
+  }
+  var list = document.getElementById('darien-conflict-list');
+  var d = document.createElement('div'); d.style.cssText = 'padding:6px 0;border-bottom:1px solid #eee;'; d.textContent = msg;
+  list.appendChild(d);
+}
 
 function findShiftAcrossSections(sectionObjs, name, di) {
   for(var i=0; i<sectionObjs.length; i++) {
