@@ -12063,6 +12063,16 @@ function renderPrivate() {
   var roleOverridesMap = (typeof ROLE_OVERRIDES !== 'undefined') ? ROLE_OVERRIDES : {};
   var roleRateOverridesMap = (typeof ROLE_RATE_OVERRIDES !== 'undefined') ? ROLE_RATE_OVERRIDES : {};
 
+  // Role overrides can hold schedule-section labels ("Servers", "Cashiers") as well as role labels
+  // ("Server", "Cashier") -- the "approve this role addition?" button saves the section label. The wage
+  // engine only knows role labels, so a person whose override held "Cashiers" was silently dropped and all
+  // their hours landed in "Not in wage roster". Translate before use.
+  var _SECLBL_TO_ROLE = {'Servers':'Server','Bartenders':'Bartender','Cashiers':'Cashier','Hosts':'Host','Drivers':'Driver','Managers':'Manager'};
+  function _normRoleLabels(arr) {
+    var out = [];
+    (arr || []).forEach(function(r){ var x = _SECLBL_TO_ROLE[r] || r; if(out.indexOf(x) === -1) out.push(x); });
+    return out;
+  }
   Object.keys(allRosterNames).forEach(function(name){
     if(removedNamesSet[name]) return;
     var defaultRoles = DEFAULT_ROSTER[name]; // [{role,rate,keys}] or undefined
@@ -12070,7 +12080,7 @@ function renderPrivate() {
 
     var effectiveRoleLabels;
     if(roleOverridesMap[name]) {
-      effectiveRoleLabels = roleOverridesMap[name];
+      effectiveRoleLabels = _normRoleLabels(roleOverridesMap[name]);
     } else if(defaultRoles) {
       effectiveRoleLabels = defaultRoles.map(function(r){ return r.role; });
       // Someone can exist BOTH in the code roster and as a Manage Roster
@@ -12090,6 +12100,17 @@ function renderPrivate() {
     } else {
       effectiveRoleLabels = [];
     }
+    // Someone who is on the roster but is scheduled in a section their role list doesn't include
+    // (e.g. a Dish shift for a person listed as Kitchen) is still a known employee: count those hours
+    // too instead of dumping them under "Not in wage roster".
+    effectiveRoleLabels = effectiveRoleLabels.slice();
+    Object.keys(CUSTOM_ROLE_MAP).forEach(function(rl){
+      if(rl === 'Manager' || rl === 'Driver') return;
+      if(effectiveRoleLabels.indexOf(rl) !== -1) return;
+      var secObj = SECTION_ARRAYS[CUSTOM_ROLE_MAP[rl].arr];
+      var a = secObj && secObj[name];
+      if(a && a.some(Boolean)) effectiveRoleLabels.push(rl);
+    });
     if(!effectiveRoleLabels.length) return;
 
     var roleItems = effectiveRoleLabels.map(function(roleLabel){
@@ -12098,7 +12119,7 @@ function renderPrivate() {
       var defaultForRole = defaultRoles && defaultRoles.find(function(r){ return r.role === roleLabel; });
       var keys = defaultForRole ? defaultForRole.keys : [name];
       var overrideRate = roleRateOverridesMap[name] && roleRateOverridesMap[name][roleLabel];
-      var rate = (overrideRate != null) ? overrideRate : (defaultForRole ? defaultForRole.rate : (customEntry ? customEntry.rate : 9));
+      var rate = (overrideRate != null) ? overrideRate : (defaultForRole ? defaultForRole.rate : (customEntry ? customEntry.rate : ((defaultRoles && defaultRoles.length) ? defaultRoles[0].rate : 9)));
       return {label: roleLabel, arr: map.arr, type: map.type, role2: map.role2, keys: keys, rate: rate};
     }).filter(function(x){ return !!x; });
     if(!roleItems.length) return;
@@ -12311,6 +12332,7 @@ function renderPrivate() {
       if(!arr || !arr.some(Boolean)) return;           // no shifts this week
       if(name === TRAINEE_SLOT) return;                 // open slot, no wage to match
       if(SAL_NAMES[name]) return;                       // salaried, reported above
+      if(sec.d === MANAGERS && SAL_NAMES[String(name).split(' ')[0]]) return; // salaried manager scheduled by full name (e.g. Lisa Barraco)
       if(coveredArrs.has(arr)) return;                  // covered by HLY roster
       var wh = sec.type==='b' ? weekHrsB(arr) : weekHrsF(arr, sec.role2);
       if(wh > 0) unmatched.push({n:name, sec:sec.label, wh:wh});
