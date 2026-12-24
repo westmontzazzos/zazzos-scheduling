@@ -879,7 +879,7 @@ body {
 .sched-inline-input{text-transform:uppercase;}
 .TCard{background:var(--white);border:2.5px solid #2E7D4F;border-radius:14px;padding:22px 10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.08);cursor:pointer;transition:transform 0.1s;-webkit-tap-highlight-color:transparent;user-select:none;display:flex;flex-direction:column;align-items:center;gap:5px;}
 .TCard:active{transform:scale(0.97);}
-@media (max-width:600px){ #home-tile-grid{ gap:8px !important; } #home-tile-grid .TCard:not(#admin-home-tile){ padding:12px 8px !important; gap:3px !important; } #home-tile-grid .TCard:not(#admin-home-tile) .TCard-icon{ font-size:26px !important; margin-bottom:0 !important; } }
+@media (max-width:600px){ #home-tile-grid{ gap:8px !important; } #home-tile-grid .TCard{ padding:12px 8px !important; gap:3px !important; } #home-tile-grid .TCard .TCard-icon{ font-size:26px !important; margin-bottom:0 !important; } }
 .TCard-icon{font-size:30px;margin-bottom:3px;}
 .TCard-title{font-family:Georgia,'Playfair Display',serif;font-size:16px;font-weight:700;color:#1a1a1a;white-space:nowrap;}
 .TCard-sub{font-family:Georgia,serif;font-style:italic;font-size:12px;color:var(--red);}
@@ -4864,10 +4864,9 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="TCard" onclick="gatedTileClick(function(){showTab('update',null);})"><span class="TCard-icon">📸</span><span class="TCard-title">Schedule Upload</span><span class="TCard-sub">Upload new schedule</span></div>
       <div class="TCard" style="position:relative;" onclick="gatedTileClick(function(){showTab('messaging',null);})"><div id="messaging-badge" style="display:none;position:absolute;top:8px;right:8px;background:var(--red);color:#fff;font-family:'Bebas Neue',sans-serif;font-size:12px;min-width:20px;height:20px;border-radius:10px;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;">0</div><span class="TCard-icon">💬</span><span class="TCard-title">Messaging</span><span class="TCard-sub">Manager messages</span></div>
       <div class="TCard" onclick="gatedTileClick(function(){showTab('hitlist',null);})"><span class="TCard-icon">🌡️</span><span class="TCard-title">Heat Map</span><span class="TCard-sub">Labor cost tracking</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('timeoff',null);})"><span class="TCard-icon">🗓️</span><span class="TCard-title">Time Off</span><span class="TCard-sub">Requests by person</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('tools',null);})"><span class="TCard-icon">🛠️</span><span class="TCard-title">Manager Tools</span><span class="TCard-sub">Drawer count &amp; forms</span></div>
-      <div class="TCard" onclick="gatedTileClick(function(){showTab('events',null);})"><span class="TCard-icon">🎉</span><span class="TCard-title">Events</span><span class="TCard-sub">This week's events</span></div>
-      <div class="TCard" id="admin-home-tile" style="display:none;grid-column:1 / -1;padding:9px 14px !important;flex-direction:row;justify-content:center;gap:8px;" onclick="gatedTileClick(function(){showTab('admin',null);})"><span class="TCard-icon" style="font-size:20px !important;margin:0;">🔐</span><span class="TCard-title" style="font-size:15px !important;">Admin</span><span class="TCard-sub" style="font-size:11px !important;">Employees &amp; reminders</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){showTab('tools',null);})"><span class="TCard-icon">🛠️</span><span class="TCard-title">Manager</span><span class="TCard-sub">Drawer, forms, time off &amp; events</span></div>
+      <div class="TCard" onclick="gatedTileClick(function(){showTab('live',null);})"><span class="TCard-icon">📈</span><span class="TCard-title">Live</span><span class="TCard-sub">Sales &amp; labor today</span></div>
+      <div class="TCard" id="admin-home-tile" style="display:none;" onclick="gatedTileClick(function(){showTab('admin',null);})"><span class="TCard-icon">🔐</span><span class="TCard-title">Admin</span><span class="TCard-sub">Employees &amp; reminders</span></div>
     </div>
   </div>
 </div>
@@ -5013,6 +5012,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <div id="tab-timeoff" class="main" style="display:none">
+  <button class="btn btn-secondary" style="margin-bottom:10px;" onclick="showTab('tools',null)">‹ Manager</button>
   <div class="report-header">
     <div class="report-title">TIME OFF</div>
     <div class="report-sub">Requests for time off, by person</div>
@@ -5038,6 +5038,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <!-- EVENTS -->
 <div id="tab-events" class="main" style="display:none">
+  <button class="btn btn-secondary" style="margin-bottom:10px;" onclick="showTab('tools',null)">‹ Manager</button>
   <div class="report-header">
     <div class="report-title">EVENTS</div>
     <div class="report-sub">Tap a day to edit it, double-tap Monday for the full week</div>
@@ -5090,6 +5091,343 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
+
+<!-- LIVE (sales + labor today, from Kitchen Magic; same PIN as Private) -->
+<div id="tab-live" class="lvfull" style="display:none">
+  <header class="lvbar"><img class="lvlogo" src="zazzos-logo.png" alt="Zazzo's"><div class="lvt"><div class="lvt1" id="lv-store">LIVE</div><div class="lvt2">SALES &amp; LABOR</div></div><button type="button" class="lvhb" onclick="liveClose()">‹ Back</button><button type="button" class="lvhb" onclick="liveOpen()">↻ Refresh</button></header>
+  <div id="live-lock" class="lvlockwrap">
+    <div class="lvlock">
+      <div class="lv-lead">LOCKED</div>
+      <div class="lock-title" style="display:none">Live Sales &amp; Labor</div>
+      <div class="lvlocksub">Confidential sales, labor and staff data.<br>Enter the Private Report PIN.</div>
+      <input type="text" class="pin-input" id="live-pin" placeholder="• • • •" maxlength="12" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc;text-security:disc;caret-color:transparent;">
+      <div class="lv-keys"><button type="button" class="keypad-key" onclick="liveKey('1')">1</button><button type="button" class="keypad-key" onclick="liveKey('2')">2</button><button type="button" class="keypad-key" onclick="liveKey('3')">3</button><button type="button" class="keypad-key" onclick="liveKey('4')">4</button><button type="button" class="keypad-key" onclick="liveKey('5')">5</button><button type="button" class="keypad-key" onclick="liveKey('6')">6</button><button type="button" class="keypad-key" onclick="liveKey('7')">7</button><button type="button" class="keypad-key" onclick="liveKey('8')">8</button><button type="button" class="keypad-key" onclick="liveKey('9')">9</button><button type="button" class="keypad-key" onclick="liveKey('*')">*</button><button type="button" class="keypad-key" onclick="liveKey('0')">0</button><button type="button" class="keypad-key" style="font-size:18px;" onclick="liveKey('back')">⌫</button></div>
+      <button type="button" class="lvgo" onclick="liveUnlock()">Unlock</button>
+      <div class="lverr" id="live-pin-error">Incorrect PIN. Try again.</div>
+    </div>
+  </div>
+  <div id="live-content" style="display:none">
+    <div class="lvsub" id="live-sub">Sales &amp; labor today</div>
+    <div id="live-body" style="padding:0 12px 24px;"><div class="lv-empty">Loading…</div></div>
+  </div>
+</div>
+<style>
+.lvfull{position:fixed;inset:0;z-index:2147483000;background:#f4f3ef;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.lvbar{position:sticky;top:0;z-index:2;background:#0b0b0b;color:#fff;border-bottom:4px solid #E31010;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.lvlogo{height:56px;width:auto;flex:none;border-radius:4px}
+.lvt{flex:1;min-width:0}.lvt1{font:30px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvt2{font:600 11px 'DM Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;margin-top:3px;color:#ddd}
+.lvhb{width:84px;height:40px;flex:none;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:10px;font:600 13px 'DM Sans',sans-serif;cursor:pointer}
+.lvhb:active{background:rgba(255,255,255,.15)}
+@media(max-width:400px){.lvhb{width:74px;font-size:12px}.lvt1{font-size:24px}.lvlogo{height:48px}}
+.lvsub{font:13px 'DM Sans',sans-serif;color:#777;text-align:center;margin:10px 12px 0}
+.lvlockwrap{display:flex;justify-content:center;padding:18px 12px}
+.lvlock{background:#fff;border:1px solid #e6e6e6;border-radius:14px;overflow:hidden;width:100%;max-width:380px;text-align:center;padding-bottom:18px}
+.lv-lead{background:#111;color:#fff;font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 14px;text-align:left}
+.lvlocksub{font:14px 'DM Sans',sans-serif;color:#666;margin:14px 12px 10px}
+.lvlock .pin-input{display:block;margin:0 auto;width:180px;font:22px 'DM Mono',monospace;text-align:center;padding:10px;border:2px solid #E31010;border-radius:10px;background:#fff}
+.lvgo{display:block;width:calc(100% - 48px);margin:18px auto 0;background:#E31010;color:#fff;border:0;border-radius:12px;font:600 16px 'DM Sans',sans-serif;padding:13px}
+.lverr{display:none;color:#E31010;font:600 14px 'DM Sans',sans-serif;margin-top:10px}
+.lv-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:12px 12px 12px;border:1px solid #ddd;background:#fff;border-radius:12px;overflow:hidden}
+.lv-seg button{border:0;background:#fff;font:600 15px 'DM Sans',sans-serif;padding:11px 0;color:#111;cursor:pointer}
+.lv-seg button+button{border-left:1px solid #ddd}
+.lv-seg button.on{background:#E31010;color:#fff}
+.lv-card{background:#fff;border:1px solid #e6e6e6;border-radius:14px;margin-bottom:14px;overflow:hidden}
+.lv-head{background:#111;color:#fff;font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline}
+.lv-head small{font:500 12px 'DM Sans',sans-serif;letter-spacing:0;color:#bbb}
+.lv-big{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#eee}
+.lv-big>div{background:#fff;padding:12px 14px}
+.lv-big b{display:block;font:34px/1.05 'Bebas Neue',sans-serif;letter-spacing:.02em;color:#111}
+.lv-big span{font:500 12px 'DM Sans',sans-serif;color:#777;text-transform:uppercase;letter-spacing:.06em}
+.lv-rows{padding:6px 14px 10px}
+.lv-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0f0f0;font:15px 'DM Sans',sans-serif;color:#222}
+.lv-row:last-child{border-bottom:0}
+.lv-row .v{font-family:'DM Mono',ui-monospace,monospace;font-weight:500;text-align:right;white-space:nowrap}
+.lv-row .s{color:#888;font-size:13px}
+.lv-note{font:13px 'DM Sans',sans-serif;color:#777;padding:0 14px 12px}
+.lv-warn{background:#E31010;color:#fff;font:600 14px 'DM Sans',sans-serif;padding:10px 14px;border-radius:10px;margin-bottom:14px}
+.lv-empty{font:15px 'DM Sans',sans-serif;color:#777;text-align:center;padding:30px 0}
+.lv-btn{display:block;width:100%;border:2px solid #111;background:#fff;border-radius:12px;font:600 15px 'DM Sans',sans-serif;padding:11px;margin-bottom:14px;cursor:pointer}
+.lv-keys .keypad-key {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  border: none;
+  background: var(--gray-100, #eee);
+  color: var(--black);
+  font-family: 'DM Mono', monospace;
+  font-size: 22px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+} .lv-keys .keypad-key:active { background: var(--gray-200, #ddd); }
+.lv-keys{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:14px;margin:16px auto 0}
+.lv-open{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 14px;background:#fff4f4;border-bottom:1px solid #f3d6d6;font:15px 'DM Sans',sans-serif}
+.lv-open>span:first-child{font-weight:600}
+.lv-open b{font:22px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;color:#E31010}
+.lv-open .s{color:#777;font-size:13px;width:100%}
+.lv-sb{background:#111;color:#fff;border-radius:14px;display:grid;grid-template-columns:1fr 1px 1fr;align-items:center;padding:16px 0;margin-bottom:12px}
+.lv-sb .ln{background:#444;height:70%}
+.lv-sb .c{text-align:center}
+.lv-sb span{font:600 11px 'DM Sans',sans-serif;letter-spacing:.12em;color:#aaa}
+.lv-sb b{display:block;font:52px/1 'Bebas Neue',sans-serif;margin-top:4px}
+.lv-sb small{display:block;font:13px 'DM Mono',monospace;color:#ccc;margin-top:3px}
+.lv-lines{font:15px/1.6 'DM Sans',sans-serif;color:#333;text-align:center;margin-bottom:14px}
+.lv-lines b{color:#E31010}
+.lv-hr{background:#fff;border:1px solid #e6e6e6;border-radius:12px;overflow:hidden;margin-bottom:14px}
+.lv-hr table{width:100%;border-collapse:collapse;font:13px 'DM Mono',monospace}
+.lv-hr th{background:#111;color:#fff;font:600 11px 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:8px 6px;text-align:right}
+.lv-hr th:first-child,.lv-hr td:first-child{text-align:left;font-family:'DM Sans',sans-serif}
+.lv-hr td{padding:7px 6px;border-bottom:1px solid #f0f0f0;text-align:right;white-space:nowrap}
+.lv-hr tr.now td{color:#E31010}
+.lv-hr .lv-note{padding:8px 10px}
+.lv-hr-empty{font:14px 'DM Sans',sans-serif;color:#777;text-align:center;background:#fff;border:1px solid #e6e6e6;border-radius:12px;padding:14px;margin-bottom:14px}
+.lv-st{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #e3e3e3;border-radius:14px;overflow:hidden;margin:12px 0 6px}
+.lv-st th{background:#111;color:#fff;font:20px 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 12px;text-align:right}.lv-st th:first-child{text-align:left}
+.lv-st td{padding:12px 12px 4px;border-top:1px solid #eee;text-align:right;vertical-align:top;color:#111}
+.lv-st tr.lvr1 td{font:28px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;white-space:nowrap}
+.lv-st tr.lvr1 td:first-child{text-align:left}
+.lv-st tr.lvr1 td.tap{color:#E31010}
+.lv-st tr.lvr2 td{border-top:0;padding:4px 12px 12px}
+.lv-st td.tap{cursor:pointer}.lv-st td.tap:active{background:#fff4f4}
+.lv-st tr.tot td{background:#faf9f6}
+.lv-st td.lv-na{font:14px 'DM Sans',sans-serif;color:#999;text-align:left}
+.lvd{font:12px 'DM Sans',sans-serif;color:#777}
+.lvdr{display:flex;justify-content:space-between;gap:8px;padding:2px 0;white-space:nowrap}.lv-st tr.lvr2 td:first-child .lvd{margin-left:auto;max-width:210px}.lv-st tr.lvr2 td:last-child{padding-left:14px}
+.lvdr span:last-child{font-family:'DM Mono',monospace;color:#111}
+.lvdr.sum{border-top:1px solid #ddd;margin-top:2px;padding-top:4px}
+.lvdr.lvvoid{cursor:pointer;margin-top:6px}.lvdr.lvvoid span{color:#E31010;text-decoration:underline;text-underline-offset:3px}.lvdr.lvvoid span:last-child{color:#E31010}
+.lvv{border-top:1px solid #eee;padding:10px 12px}.lvv-h{display:flex;justify-content:space-between;font:20px 'Bebas Neue',sans-serif;letter-spacing:.03em}
+.lvv-r{font:13px 'DM Sans',sans-serif;color:#E31010;margin:2px 0 6px}.lvv-store{background:#111;color:#fff;font:16px 'Bebas Neue',sans-serif;letter-spacing:.05em;padding:6px 12px}
+.lvv-p{font:12px/1.35 'DM Mono',monospace;background:#f7f7f5;border:1px solid #eee;border-radius:8px;padding:10px;margin:0;white-space:pre-wrap;overflow-x:auto}
+@media(max-width:400px){.lv-st tr.lvr1 td{font-size:24px}.lv-st td{padding-left:8px;padding-right:8px}.lvd{font-size:11px}}
+.lv-tip{font:12px 'DM Sans',sans-serif;color:#888;text-align:center;margin-bottom:12px}
+#lv-pop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(60px + env(safe-area-inset-top)) 12px 20px;z-index:5;overflow-y:auto}
+.lvp-card{background:#fff;border-radius:14px;overflow-y:auto;width:100%;max-width:460px;max-height:calc(100vh - 90px - env(safe-area-inset-top));max-height:calc(100dvh - 90px - env(safe-area-inset-top))}
+.lvp-h{background:#E31010;color:#fff;font:20px 'Bebas Neue',sans-serif;letter-spacing:.04em;padding:10px 12px;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px}.lvp-hx{order:2;margin-left:auto;background:#fff;color:#E31010;border:0;border-radius:8px;font:600 14px 'DM Sans',sans-serif;padding:7px 14px;cursor:pointer;flex:none}#lv-pop{align-items:flex-start}.lv-row.lvvoid{cursor:pointer}.lv-row.lvvoid>span:first-child{color:#E31010;text-decoration:underline;text-underline-offset:3px}
+.lvp{width:100%;border-collapse:collapse;font:13px 'DM Mono',monospace}
+.lvp.sl th:nth-child(2),.lvp.sl td:nth-child(2){text-align:center;width:28px;padding-left:2px;padding-right:2px}.lvp.sl th:nth-child(3),.lvp.sl td:nth-child(3){padding-left:14px}.lvp.sl th:last-child,.lvp.sl td:last-child{padding-left:14px;padding-right:12px}.lv-lines b.lvs{color:#111}.lvp.four{font-size:11.5px}.lvp.four td,.lvp.four th{padding:8px 4px}
+.lvp th{background:#111;color:#fff;font:600 11px 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:8px 6px;text-align:right}
+.lvp th:first-child,.lvp td:first-child{text-align:left;font-family:'DM Sans',sans-serif}
+.lvp td{padding:8px 6px;border-bottom:1px solid #f0f0f0;text-align:right;white-space:nowrap}
+.lvp tr.now td{color:#E31010}
+.lvp-e{font:14px 'DM Sans',sans-serif;color:#666;padding:16px;text-align:center}
+.lvp-card .lv-btn{width:calc(100% - 24px);margin:12px}
+.lv-ver{font:12px 'DM Mono',ui-monospace,monospace;color:#999;text-align:center;margin-top:6px}
+</style>
+<script>
+// ---- LIVE sales + labor (Kitchen Magic via the catering server; the key never comes to this app) ----
+var LIVE_URL = 'https://zazzos-catering.netlify.app/.netlify/functions/live';
+var LIVE_VER = 'Live v2.2 · Dec 23';
+var _liveTimer = null, _liveData = null, _liveView = null;
+function liveDefaultView(){ return /darien/i.test(location.hostname) ? 'Darien' : 'Westmont'; }
+// *667 + PIN = remember on this phone for good; PIN alone = until the app is closed
+function livePin(){ try { return localStorage.getItem('livePinKeep') || sessionStorage.getItem('livePin') || ''; } catch(e){ return ''; } }
+function liveKey(k){ var i = document.getElementById('live-pin'); if(k === 'back') i.value = i.value.slice(0, -1); else if(i.value.length < 12) i.value += k; }
+function liveOpen(){
+  // full screen on top of everything, whatever screen it was opened from
+  var T = document.getElementById('tab-live'); if(T.parentNode !== document.body) document.body.appendChild(T); T.style.display = 'block';
+  if(!_liveView) _liveView = liveDefaultView();
+  var ok = !!livePin();
+  document.getElementById('live-lock').style.display = ok ? 'none' : 'flex'; liveTitle();
+  document.getElementById('live-content').style.display = ok ? 'block' : 'none';
+  document.getElementById('live-pin-error').style.display = 'none';
+  if(ok){ _liveSince = Date.now(); liveFetch(); clearInterval(_liveTimer); _liveTimer = setInterval(liveTick, 120000); }
+}
+// asks every 2 min only while the screen is visible; stops on its own after 20 min (tap Refresh to keep going)
+var _liveSince = 0;
+function liveTick(){ if(document.hidden) return; if(Date.now() - _liveSince > 1200000){ liveStop(); var s = document.getElementById('live-sub'); if(s) s.textContent += ' · paused, tap Refresh'; return; } liveFetch(); }
+function liveTitle(){ var t = document.getElementById('lv-store'); if(t) t.textContent = 'LIVE'; }
+function liveClose(){ liveStop(); document.getElementById('tab-live').style.display = 'none'; if(typeof goHome === 'function') goHome(); else { var b = document.querySelector('.nav-btn'); if(b) b.click(); } }
+function liveStop(){ clearInterval(_liveTimer); _liveTimer = null; }
+function liveUnlock(){
+  var p = document.getElementById('live-pin').value.trim();
+  document.getElementById('live-pin').value = '';
+  if(!p) return;
+  var m = p.match(/^\*6{1,2}7/), keep = !!m; if(keep) p = p.slice(m[0].length); // *67 or *667 + PIN = remember this phone
+  if(!p) return;
+  try { if(keep) localStorage.setItem('livePinKeep', p); else sessionStorage.setItem('livePin', p); } catch(e){}
+  _liveData = null; liveOpen();
+}
+function liveLockAgain(msg){
+  try { sessionStorage.removeItem('livePin'); localStorage.removeItem('livePinKeep'); } catch(e){}
+  liveStop();
+  document.getElementById('live-lock').style.display = 'flex';
+  document.getElementById('live-content').style.display = 'none';
+  var e = document.getElementById('live-pin-error'); e.textContent = msg || 'Incorrect PIN. Try again.'; e.style.display = 'block';
+}
+function liveFetch(){
+  var pin = livePin(); if(!pin) return;
+  fetch(LIVE_URL, { headers: { 'x-live-pin': pin }, cache: 'no-store' })
+    .then(function(r){ if(r.status === 401){ liveLockAgain(); throw 0; } if(r.status === 429){ return r.json().then(function(j){ liveLockAgain(j.message || 'Locked. Try again later.'); throw 0; }); } return r.json(); })
+    .then(function(j){ _liveData = j; liveRender(); })
+    .catch(function(e){ if(e !== 0){ var b = document.getElementById('live-body'); if(!_liveData) b.innerHTML = '<div class="lv-empty">Couldn’t reach the live feed. Tap Refresh.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button>'; } });
+}
+var _liveDet = false, _liveHr = false;
+function lvPct(l, n){ return n > 0 ? (l / n * 100).toFixed(1) + '%' : '—'; }
+function lvTable(j){
+  var st = (j.stores || []), ok = st.filter(function(x){ return !x.error; }), order = ['Darien','Westmont'];
+  var dl = function(a){ return '<div class="lvd">' + a.map(function(r){ return '<div class="lvdr' + (r[2] ? ' sum' : '') + '"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') + '</div>'; };
+  var block = function(key, name, v){
+    return '<tr class="lvr1' + (key === 'Both' ? ' tot' : '') + '"><td>' + lvE(name.toUpperCase()) + '</td>'
+      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + lvM0(v.net) + '</td>'
+      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + lvPct(v.labor, v.net) + '</td></tr>'
+      + '<tr class="lvr2' + (key === 'Both' ? ' tot' : '') + '">'
+      + '<td colspan="2" class="tap" onclick="lvPop(\'' + key + '\',\'sales\')">' + dl([['Orders', String(v.orders)], ['Opened deferred', lvM0(v.open)], ['Added deferred', lvM0(v.added)], ['Total deferred', lvM0(v.open + v.added), 1]]) + '</td>'
+      + '<td class="tap" onclick="lvPop(\'' + key + '\',\'labor\')">' + dl([['Labor', lvM0(v.labor)], ['On clock', String(v.clock)]]) + '</td></tr>';
+  };
+  var vals = function(x){ var S = x.sales || {}; return { net: +S.net || 0, orders: (x.orders && x.orders.total) || 0, open: +S.catering_open || 0, added: +S.catering_new || 0, labor: +x.labor.total || 0, clock: x.on_the_clock || 0, voids: (x.voids && x.voids.count) || 0, voidAmt: (x.voids && +x.voids.amount) || 0 }; };
+  var t = '<table class="lv-st"><colgroup><col style="width:28%"><col style="width:40%"><col style="width:32%"></colgroup><thead><tr><th>Store</th><th>Sales</th><th>Labor</th></tr></thead><tbody>'
+    + order.map(function(n){ var x = st.filter(function(y){ return y.name === n; })[0]; if(!x) return ''; if(x.error) return '<tr class="lvr1"><td>' + lvE(n.toUpperCase()) + '</td><td colspan="2" class="lv-na">Not available right now</td></tr>'; return block(n, n, vals(x)); }).join('');
+  if(ok.length > 1){
+    var B = { net: 0, orders: 0, open: 0, added: 0, labor: 0, clock: 0, voids: 0, voidAmt: 0 };
+    ok.forEach(function(x){ var v = vals(x); Object.keys(B).forEach(function(k){ B[k] += v[k]; }); });
+    t += block('Both', 'Both', B);
+  }
+  t += '</tbody></table><div class="lv-tip">Tap any sales or labor number to see how the day built up</div>';
+  return t;
+}
+function lvRows(name){ var x = (_liveData.stores || []).filter(function(y){ return y.name === name && !y.error; })[0]; return x ? (x.hourly || []) : []; }
+function lvSlot(r){ return (r.from === '00:00' ? 'Open' : lvHM(r.from)) + '–' + (r.now ? 'now' : lvHM(r.to)); }
+function lvShow(t){ var o = document.getElementById('lv-pop'); if(!o){ o = document.createElement('div'); o.id = 'lv-pop'; o.addEventListener('click', function(e){ if(e.target === o || e.target.closest('.lvp-x')) o.remove(); }); document.getElementById('tab-live').appendChild(o); }
+  o.innerHTML = '<div class="lvp-card">' + t.replace('<div class="lvp-h">', '<div class="lvp-h"><button type="button" class="lvp-x lvp-hx">Close</button>') + '<button type="button" class="lv-btn lvp-x">Close</button></div>'; }
+// voided tickets with their full receipts, pulled only when tapped (never saved on the phone)
+function lvVoids(store){
+  var pin = livePin(); if(!pin) return;
+  var list = store === 'Both' ? ['Darien', 'Westmont'] : [store];
+  lvShow('<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · VOIDS TODAY</div><div class="lvp-e">Loading receipts…</div>');
+  var out = [], i = 0;
+  (function next(){
+    if(i >= list.length) return lvVoidsShow(store, out);
+    var n = list[i++];
+    fetch(LIVE_URL + '?voids=' + encodeURIComponent(n), { headers: { 'x-live-pin': pin }, cache: 'no-store' })
+      .then(function(r){ return r.json(); }).then(function(j){ j.store = n; out.push(j); next(); })
+      .catch(function(){ out.push({ store: n, error: 'net' }); next(); });
+  })();
+}
+function lvVoidsShow(store, res){
+  var t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · VOIDS TODAY</div>';
+  res.forEach(function(j){
+    if(res.length > 1) t += '<div class="lvv-store">' + lvE(j.store.toUpperCase()) + '</div>';
+    if(j.error === 'not_granted') { t += '<div class="lvp-e">Kitchen Magic hasn’t turned on void receipts yet. Ask Phil for voided-receipt access.</div>'; return; }
+    if(j.error) { t += '<div class="lvp-e">Couldn’t load voids. Try again in a minute.</div>'; return; }
+    if(!(j.tickets || []).length) { t += '<div class="lvp-e">No voids today.</div>'; return; }
+    j.tickets.forEach(function(v){
+      t += '<div class="lvv"><div class="lvv-h"><span>#' + lvE(v.ticket) + '</span><span>' + lvM(v.amount) + '</span></div>'
+        + '<div class="lvv-r">' + lvE(v.reason || 'No reason entered') + '</div>'
+        + (v.receipt ? '<pre class="lvv-p">' + lvE(String(v.receipt).replace(/\r/g, '')) + '</pre>' : '<div class="lvp-e">No receipt for this ticket.</div>') + '</div>';
+    });
+  });
+  lvShow(t);
+}
+function lvPop(store, what){
+  var t = '', cols, rows;
+  if(store !== 'Both'){
+    rows = lvRows(store);
+    t = '<div class="lvp-h">' + lvE(store.toUpperCase()) + ' · ' + (what === 'sales' ? 'SALES' : 'LABOR') + ' BY HALF HOUR</div>';
+    if(!rows.length) t += '<div class="lvp-e">Half-hour notes are saved every :00 and :30 (started 8:30 am today). Rows show up after the next one.</div>';
+    else t += '<table class="lvp' + (what === 'sales' ? ' sl' : '') + '"><thead><tr><th>Time</th>' + (what === 'sales' ? '<th>#</th><th>Sales</th><th>Total</th>' : '<th>Labor</th><th>Total</th><th>%</th>') + '</tr></thead><tbody>'
+      + rows.map(function(r){ return '<tr' + (r.now ? ' class="now"' : '') + '><td>' + lvSlot(r) + '</td>' + (what === 'sales'
+        ? '<td>' + r.orders + '</td><td>' + lvM(r.net) + '</td><td>' + lvM0(r.cum_net) + '</td>'
+        : '<td>' + lvM(r.labor) + '</td><td>' + lvM0(r.cum_labor) + '</td><td>' + lvPct(r.cum_labor, r.cum_net) + '</td>') + '</tr>'; }).join('') + '</tbody></table>';
+  } else {
+    var D = lvRows('Darien'), W = lvRows('Westmont'), keys = {}, k = function(r){ return r.from + '|' + (r.now ? 'now' : r.to); };
+    D.concat(W).forEach(function(r){ keys[k(r)] = r; });
+    var ks = Object.keys(keys).sort();
+    var f = what === 'sales' ? 'net' : 'labor', get = function(A, kk){ var r = A.filter(function(x){ return k(x) === kk; })[0]; return r ? +r[f] : 0; };
+    t = '<div class="lvp-h">BOTH STORES · ' + (what === 'sales' ? 'SALES' : 'LABOR') + ' BY HALF HOUR</div>';
+    if(!ks.length) t += '<div class="lvp-e">Half-hour notes are saved every :00 and :30 (started 8:30 am today). Rows show up after the next one.</div>';
+    else t += '<table class="lvp four"><thead><tr><th>Time</th><th>Darien</th><th>Westmont</th><th>Total</th></tr></thead><tbody>'
+      + ks.map(function(kk){ var d = get(D, kk), w = get(W, kk); return '<tr' + (keys[kk].now ? ' class="now"' : '') + '><td>' + lvSlot(keys[kk]) + '</td><td>' + lvM(d) + '</td><td>' + lvM(w) + '</td><td>' + lvM(d + w) + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
+  lvShow(t);
+}
+// half-hour table, like SpeedLine's Hourly Labor vs Sales: time, orders, net, labor, labor % so far
+function lvHourly(s){
+  var H = s.both ? null : (s.hourly || []);
+  if(s.both){ var m = {}; (_liveData.stores || []).forEach(function(x){ (x.hourly || []).forEach(function(r){ var k = r.from + '|' + (r.now ? 'now' : r.to); var a = m[k] || (m[k] = { from: r.from, to: r.to, now: r.now, orders: 0, net: 0, labor: 0, cum_net: 0, cum_labor: 0 }); ['orders','net','labor','cum_net','cum_labor'].forEach(function(f){ a[f] += +r[f] || 0; }); }); }); H = Object.keys(m).map(function(k){ return m[k]; }).sort(function(a, b){ return a.from.localeCompare(b.from); }); }
+  if(!H.length) return '<div class="lv-hr-empty">Half-hour notes are saved every :00 and :30 starting today. The first rows show up after the next one.</div>';
+  var rows = H.map(function(r){ var pct = r.cum_net > 0 ? (r.cum_labor / r.cum_net * 100).toFixed(1) : '0.0';
+    return '<tr' + (r.now ? ' class="now"' : '') + '><td>' + (r.from === '00:00' ? 'Open' : lvHM(r.from)) + '–' + (r.now ? 'now' : lvHM(r.to)) + '</td><td>' + r.orders + '</td><td>' + lvM(r.net) + '</td><td>' + lvM(r.labor) + '</td><td>' + pct + '</td></tr>'; }).join('');
+  return '<div class="lv-hr"><table><thead><tr><th>Time</th><th>#</th><th>Net</th><th>Labor</th><th>%</th></tr></thead><tbody>' + rows + '</tbody></table><div class="lv-note">% = labor so far ÷ net sales so far. Catering counts at its time.</div></div>';
+}
+function lvM0(n){ n = +n || 0; return '$' + Math.round(n).toLocaleString('en-US'); }
+function lvM(n){ n = +n || 0; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function lvE(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function lvT(iso){ if(!iso) return '—'; var m = String(iso).match(/T(\d\d):(\d\d)/); if(!m) return '—'; var h = +m[1], ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; }
+function lvHM(hm){ if(!hm) return '—'; var p = hm.split(':'), h = +p[0], ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + p[1] + ' ' + ap; }
+function lvAgo(iso){ if(!iso) return null; return Math.round((Date.now() - new Date(iso).getTime()) / 60000); }
+function lvSum(stores){
+  var ok = stores.filter(function(s){ return !s.error; });
+  if(!ok.length) return null;
+  var o = { name: 'Both stores', both: true, sales: { net: 0, km_net: 0, catering_total: 0, catering_count: 0, catering_counted: 0 }, labor: { hourly: 0, salary: 0, total: 0, salaried: 0 }, orders: { total: 0, delivery: { total: 0, open: 0, on_the_way: 0 }, pickup: { total: 0, open: 0 }, dinein: { total: 0, open: 0 }, thirdparty: { total: 0, open: 0 }, unassigned: 0 }, voids: { count: 0, amount: 0 }, on_the_clock: 0, shifts: [], catering: [], last_upload_at: null, fetched_at: null };
+  ok.forEach(function(s){
+    ['net','km_net','catering_total','catering_count','catering_counted'].forEach(function(k){ o.sales[k] += +s.sales[k] || 0; });
+    ['hourly','salary','total','salaried'].forEach(function(k){ o.labor[k] += +s.labor[k] || 0; });
+    o.orders.total += s.orders.total || 0; o.orders.unassigned += s.orders.unassigned || 0;
+    ['delivery','pickup','dinein','thirdparty'].forEach(function(g){ var a = s.orders[g] || {}; Object.keys(o.orders[g]).forEach(function(k){ o.orders[g][k] += a[k] || 0; }); });
+    o.voids.count += s.voids.count || 0; o.voids.amount += +s.voids.amount || 0;
+    o.on_the_clock += s.on_the_clock || 0;
+    s.shifts.forEach(function(x){ o.shifts.push(Object.assign({ store: s.name }, x)); });
+    s.catering.forEach(function(x){ o.catering.push(Object.assign({ store: s.name }, x)); });
+    if(!o.last_upload_at || s.last_upload_at < o.last_upload_at) o.last_upload_at = s.last_upload_at;
+    if(!o.fetched_at || s.fetched_at < o.fetched_at) o.fetched_at = s.fetched_at;
+  });
+  o.labor.pct = o.sales.net > 0 ? Math.round(o.labor.total / o.sales.net * 10000) / 100 : 0;
+  o.catering.sort(function(a, b){ return (a.time || '').localeCompare(b.time || ''); });
+  return o;
+}
+function liveRender(){
+  liveTitle();
+  var body = document.getElementById('live-body'), j = _liveData;
+  if(!j){ body.innerHTML = '<div class="lv-empty">Loading…</div>'; return; }
+  var s = _liveView === 'Both' ? lvSum(j.stores) : j.stores.filter(function(x){ return x.name === _liveView; })[0];
+  var h = '';
+  if(_liveDet && (!s || s.error)){ body.innerHTML = '<div class="lv-warn">Live data for ' + lvE(_liveView) + ' isn’t available right now' + (s && s.error && s.error.status ? ' (' + lvE(s.error.status) + ')' : '') + '.</div><button class="lv-btn" onclick="liveFetch()">Refresh</button><div class="lv-ver">' + LIVE_VER + '</div>'; return; }
+  var up = s && !s.error ? lvAgo(s.last_upload_at) : null, got = s && !s.error ? lvAgo(s.fetched_at) : lvAgo(j.as_of);
+  document.getElementById('live-sub').textContent = 'Sales & labor today · updated ' + (got == null ? '—' : got <= 0 ? 'just now' : got + ' min ago');
+  if(up != null && up > 10) h += '<div class="lv-warn">The register hasn’t sent data in ' + up + ' minutes. These numbers may be behind.</div>';
+  // STORE TABLE: Store | Sales | Labor. Tap a number = how the day built up, by half hour
+  h += lvTable(j);
+  h += '<button type="button" class="lv-btn" onclick="_liveDet=!_liveDet;liveRender()">' + (_liveDet ? 'Hide details ▴' : 'Show details ▾') + '</button>';
+  if(_liveDet) h += '<div class="lv-seg" id="lv-seg"><button type="button" data-lv="Westmont">Westmont</button><button type="button" data-lv="Darien">Darien</button><button type="button" data-lv="Both">Both</button></div>';
+  if(!_liveDet){ h += '<div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>'; body.innerHTML = h; return; }
+  setTimeout(function(){ Array.prototype.forEach.call(document.querySelectorAll('#lv-seg button'), function(b){ b.classList.toggle('on', b.dataset.lv === _liveView); }); }, 0);
+  var O = s.orders || {}, d = O.delivery || {}, pk = O.pickup || {}, di = O.dinein || {}, tp = O.thirdparty || {};
+  // SALES
+  h += '<div class="lv-card"><div class="lv-head">SALES<small>' + lvE(s.name) + '</small></div>'
+    + '<div class="lv-big"><div><span>Net sales</span><b>' + lvM(s.sales.net) + '</b></div><div><span>Orders</span><b>' + (O.total || 0) + '</b></div></div>'
+    + '<div class="lv-rows">'
+    + '<div class="lv-row"><span>Delivery</span><span class="v">' + (d.total || 0) + ' <span class="s">· ' + (d.open || 0) + ' open · ' + (d.on_the_way || 0) + ' on the way</span></span></div>'
+    + '<div class="lv-row"><span>Pickup</span><span class="v">' + (pk.total || 0) + ' <span class="s">· ' + (pk.open || 0) + ' open</span></span></div>'
+    + '<div class="lv-row"><span>Dine-in</span><span class="v">' + (di.total || 0) + ' <span class="s">· ' + (di.open || 0) + ' open</span></span></div>'
+    + '<div class="lv-row"><span>Third-party</span><span class="v">' + (tp.total || 0) + ' <span class="s">· ' + (tp.open || 0) + ' open</span></span></div>'
+    + (O.unassigned ? '<div class="lv-row"><span>Other</span><span class="v">' + O.unassigned + '</span></span></div>' : '')
+    + '<div class="lv-row lvvoid" onclick="lvVoids(_liveView)"><span>Voids <span class="s">· tap for receipts</span></span><span class="v">' + (s.voids.count || 0) + ' <span class="s">· ' + lvM(s.voids.amount) + '</span></span></div>'
+    + '</div><div class="lv-note">Net sales = subtotal + delivery charges, before tax and tips. Catering is counted at each order’s time' + (Math.abs(s.sales.net - s.sales.km_net) >= 0.01 ? ' (the register shows ' + lvM(s.sales.km_net) + ')' : '') + '.</div></div>';
+  // LABOR
+  h += '<div class="lv-card"><div class="lv-head">LABOR<small>' + (s.on_the_clock || 0) + ' on the clock</small></div>'
+    + '<div class="lv-big"><div><span>Labor $</span><b>' + lvM(s.labor.total) + '</b></div><div><span>Labor %</span><b>' + (s.sales.net > 0 ? (+s.labor.pct).toFixed(1) + '%' : '—') + '</b></div></div>'
+    + '<div class="lv-rows">'
+    + '<div class="lv-row"><span>Hourly</span><span class="v">' + lvM(s.labor.hourly) + '</span></div>'
+    + '<div class="lv-row"><span>Salaried <span class="s">(' + (s.labor.salaried || 0) + ', daily share)</span></span><span class="v">' + lvM(s.labor.salary) + '</span></div>'
+    + '</div><div class="lv-note">Labor % = all labor ÷ net sales above. Open shifts count up to now. No employer taxes added.</div></div>';
+  // CATERING
+  var cat = s.catering || [];
+  h += '<div class="lv-card"><div class="lv-head">CATERING TODAY<small>' + cat.length + ' ticket' + (cat.length === 1 ? '' : 's') + ' · ' + lvM(s.sales.catering_total) + '</small></div><div class="lv-rows">';
+  if(!cat.length) h += '<div class="lv-row"><span class="s">No catering today</span></div>';
+  cat.forEach(function(t){ h += '<div class="lv-row"><span>' + lvHM((t.time || '').slice(0, 5)) + ' · #' + lvE(t.ticket) + (s.both ? ' <span class="s">' + lvE(t.store) + '</span>' : '') + ' <span class="s">' + lvE(t.type || '') + '</span></span><span class="v">' + lvM(t.net) + (t.due ? ' ✓' : '') + '</span></div>'; });
+  h += '</div><div class="lv-note">✓ = counted in sales (its time has come). Counted so far: ' + lvM(s.sales.catering_counted) + '.</div></div>';
+  // STAFF
+  var on = s.shifts.filter(function(x){ return x.on; }), off = s.shifts.filter(function(x){ return !x.on; });
+  var row = function(x){ return '<div class="lv-row"><span>' + lvE(x.name) + ' <span class="s">· ' + lvE(x.job) + (s.both ? ' · ' + lvE(x.store) : '') + '</span></span><span class="v">' + lvT(x.in) + (x.out ? '–' + lvT(x.out) : '') + ' <span class="s">· ' + (+x.hours).toFixed(2) + ' h</span></span></div>'; };
+  h += '<div class="lv-card"><div class="lv-head">ON THE CLOCK<small>' + on.length + '</small></div><div class="lv-rows">' + (on.length ? on.map(row).join('') : '<div class="lv-row"><span class="s">Nobody clocked in</span></div>') + '</div></div>';
+  if(off.length) h += '<details class="lv-card"><summary class="lv-head" style="cursor:pointer;list-style:none">CLOCKED OUT TODAY<small>' + off.length + ' ▾</small></summary><div class="lv-rows">' + off.map(row).join('') + '</div></details>';
+  h += '<div class="lv-ver">' + LIVE_VER + ' · updates every 2 min</div>';
+  body.innerHTML = h;
+}
+document.addEventListener('click', function(e){ var b = e.target.closest('#lv-seg button'); if(!b) return; _liveView = b.dataset.lv; liveRender(); });
+</script>
+
 
 <!-- PRIVATE -->
 <div id="tab-private" class="main" style="display:none">
@@ -5298,17 +5636,19 @@ document.addEventListener("DOMContentLoaded",function(){
 <!-- DRAWER COUNT -->
 <div id="tab-tools" class="main" style="display:none">
   <div class="report-header">
-    <div class="report-title">MANAGER TOOLS</div>
-    <div class="report-sub">Drawer counts and printable forms</div>
+    <div class="report-title">MANAGER</div>
+    <div class="report-sub">Drawer counts, forms, time off and events</div>
   </div>
   <div style="display:grid;grid-template-columns:1fr;gap:11px;">
     <div class="TCard" onclick="showTab('drawer',null)"><span class="TCard-icon">💰</span><span class="TCard-title">Drawer Count</span><span class="TCard-sub">Register counts by shift</span></div>
     <div class="TCard" onclick="showTab('forms',null)"><span class="TCard-icon">📄</span><span class="TCard-title">Forms</span><span class="TCard-sub">Zelle tip sheet, closing &amp; payroll</span></div>
+    <div class="TCard" onclick="showTab('timeoff',null)"><span class="TCard-icon">🗓️</span><span class="TCard-title">Time Off</span><span class="TCard-sub">Requests by person</span></div>
+    <div class="TCard" onclick="showTab('events',null)"><span class="TCard-icon">🎉</span><span class="TCard-title">Events</span><span class="TCard-sub">This week's events</span></div>
   </div>
 </div>
 
 <div id="tab-forms" class="main" style="display:none">
-  <button class="btn btn-secondary" style="margin-bottom:10px;" onclick="showTab('tools',null)">‹ Manager Tools</button>
+  <button class="btn btn-secondary" style="margin-bottom:10px;" onclick="showTab('tools',null)">‹ Manager</button>
   <div class="report-header">
     <div class="report-title">FORMS</div>
     <div class="report-sub">Tap a form to print a blank copy</div>
@@ -5322,7 +5662,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <div id="tab-drawer" class="main" style="display:none">
-  <button class="btn btn-secondary" style="margin-bottom:10px;" onclick="showTab('tools',null)">‹ Manager Tools</button>
+  <button class="btn btn-secondary" style="margin-bottom:10px;" onclick="showTab('tools',null)">‹ Manager</button>
   <div class="report-header">
     <div class="report-title">DRAWER COUNT</div>
     <div class="report-sub">Count coins, rolls &amp; bills — enter what the register opened at, and it'll calculate the correct pull</div>
@@ -6876,6 +7216,7 @@ function goHome() {
 }
 
 function showTab(tab, btn) {
+  if(tab === 'live'){ liveOpen(); return; }   // Live is its own full screen; Back returns home
   if(tab === 'admin' && !isAdminUser()) return;     // owners only
   if(tab === 'update' && !canEditNow()) { requireEditAccess().then(function(ok){ if(ok) showTab('update', btn); }); return; }   // Schedule Upload: Ely, Dom, Alex only
   currentTab = tab;
