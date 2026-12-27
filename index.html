@@ -8823,7 +8823,7 @@ function selectDrawerRegister(reg) {
   });
   document.getElementById('drawer-count-form').style.display = 'block';
   document.getElementById('drawer-opening-amount').value = getDrawerStartingBalance(reg);
-  document.getElementById('drawer-cashier-name').value = '';
+  document.getElementById('drawer-cashier-name').value = (function(){var u=getCurrentUser();return (u&&u!=='Unknown')?u:'';})();
   var dateInput = document.getElementById('drawer-count-date');
   if(!dateInput.value) {
     var now = new Date();
@@ -8832,6 +8832,7 @@ function selectDrawerRegister(reg) {
   function buildSection(containerId, title, items) {
     var html = '<div style="font-size:11px;font-weight:700;color:#888;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:6px;">'+title+'</div>';
     items.forEach(function(it){
+      if(it.id==='penny'||it.id==='pennyRoll') return; // no pennies
       html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f0f0f0;">'
         + '<div style="font-size:13px;color:#333;">'+it.label+'</div>'
         + '<input type="number" inputmode="numeric" min="0" id="drawer-qty-'+it.id+'" placeholder="0" style="width:70px;text-align:right;border:1px solid #ddd;border-radius:6px;padding:5px 8px;font-size:13px;" oninput="recalcDrawerTotal()">'
