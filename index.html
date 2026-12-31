@@ -10305,7 +10305,41 @@ function showMsgRecipientModal(actionable) {
   document.getElementById('msg-recipient-reply').style.display = 'none';
   document.getElementById('msg-recipient-reply').value = '';
   document.getElementById('msg-recipient-send-reply-row').style.display = 'none';
+  // Automatic alerts from "System" can't be replied to: one Dismiss button, and it is gone for good.
+  var _isSys = latest.from_user === 'System';
+  document.getElementById('msg-recipient-reply-btn').style.display = _isSys ? 'none' : '';
+  document.getElementById('msg-recipient-fixed-btn').style.display = _isSys ? 'none' : '';
+  document.getElementById('msg-recipient-dismiss-btn').style.display = _isSys ? '' : 'none';
+  document.getElementById('msg-recipient-later-btn').style.display = _isSys ? 'none' : '';
   document.getElementById('msg-recipient-modal').style.display = 'flex';
+}
+
+async function dismissSystemMessage() {
+  var root = _pendingMsgAction.thread[0];
+  var latest = _pendingMsgAction.latest;
+  var payload = {
+    thread_id: root.thread_id != null ? root.thread_id : root.id,
+    subject: null,
+    from_user: getCurrentUser(),
+    to_user: latest.from_user,
+    body: null,
+    action: 'confirmed_closed',
+    status: 'closed',
+    created_at: new Date().toISOString()
+  };
+  try {
+    var resp = await fetch(SUPABASE_URL + '/rest/v1/manager_messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'return=minimal'},
+      body: JSON.stringify([payload])
+    });
+    if(!resp.ok) throw new Error('dismiss failed (' + resp.status + ')');
+    document.getElementById('msg-recipient-modal').style.display = 'none';
+    _pendingMsgAction = null;
+    updateMessagingBadge();
+  } catch(e) {
+    alert('Could not dismiss -- check your connection and try again: ' + e.message);
+  }
 }
 
 function showMsgReplyBox() {
@@ -17819,11 +17853,12 @@ function handleLockIconTap() {
       <textarea id="msg-recipient-reply" placeholder="Reply (optional if marking fixed)" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:13px;box-sizing:border-box;min-height:60px;resize:vertical;display:none;"></textarea>
     </div>
     <div style="padding:0 16px 16px;display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-secondary" style="flex:1;" onclick="showMsgReplyBox();">💬 Reply</button>
-      <button class="btn btn-primary" style="flex:1;" onclick="markMessageFixed();">✅ Mark Fixed</button>
+      <button id="msg-recipient-reply-btn" class="btn btn-secondary" style="flex:1;" onclick="showMsgReplyBox();">💬 Reply</button>
+      <button id="msg-recipient-fixed-btn" class="btn btn-primary" style="flex:1;" onclick="markMessageFixed();">✅ Mark Fixed</button>
+      <button id="msg-recipient-dismiss-btn" class="btn btn-primary" style="flex:1;display:none;" onclick="dismissSystemMessage();">Dismiss</button>
     </div>
     <div style="padding:0 16px 16px;">
-      <button class="btn btn-secondary" style="width:100%;background:transparent;color:#888;border:none;font-size:12px;" onclick="dismissMsgReadLater();">Read later</button>
+      <button id="msg-recipient-later-btn" class="btn btn-secondary" style="width:100%;background:transparent;color:#888;border:none;font-size:12px;" onclick="dismissMsgReadLater();">Read later</button>
     </div>
     <div id="msg-recipient-send-reply-row" style="padding:0 16px 16px;display:none;">
       <button class="btn btn-primary" style="width:100%;" onclick="sendMsgReply();">Send Reply</button>
